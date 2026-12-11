@@ -1,0 +1,85 @@
+name: Build SUITE MEOW macOS (VST3 + AU)
+
+on:
+  push:
+    branches: [ main ]
+  workflow_dispatch:
+
+jobs:
+  build-macos:
+    runs-on: macos-14
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Clone JUCE 9.0.7
+        run: git clone --depth 1 --branch 9.0.7 https://github.com/juce-framework/JUCE.git JUCE
+
+      - name: Configure CMake (Universal arm64 + x86_64)
+        run: |
+          cmake -B build_mac \
+            -DCMAKE_BUILD_TYPE=Release \
+            -DCMAKE_OSX_ARCHITECTURES="arm64;x86_64" \
+            -DCMAKE_OSX_DEPLOYMENT_TARGET=11.0
+
+      - name: Build all 7 MEOW plugins (VST3 + AU)
+        run: cmake --build build_mac --config Release --parallel
+
+      - name: Package, ad-hoc codesign & add 1-click Mac installer
+        run: |
+          set -e
+          mkdir -p dist_mac/VST3 dist_mac/AU
+
+          for p in MeowEq MeowComp MeowSpectrum MeowLimiter MeowClipper MeowDeEsser MeowGate; do
+            SRC_VST3="build_mac/${p}_artefacts/Release/VST3/${p}.vst3"
+            SRC_AU="build_mac/${p}_artefacts/Release/AU/${p}.component"
+            test -d "$SRC_VST3"
+            test -d "$SRC_AU"
+            cp -R "$SRC_VST3" dist_mac/VST3/
+            cp -R "$SRC_AU" dist_mac/AU/
+            codesign --force --deep --sign - "dist_mac/VST3/${p}.vst3"
+            codesign --force --deep --sign - "dist_mac/AU/${p}.component"
+          done
+
+          cat << 'EOF' > dist_mac/INSTALLER_SUR_MAC.command
+          #!/bin/bash
+          set -e
+          cd "$(dirname "$0")"
+          VST3_DST="$HOME/Library/Audio/Plug-Ins/VST3"
+          AU_DST="$HOME/Library/Audio/Plug-Ins/Components"
+          mkdir -p "$VST3_DST" "$AU_DST"
+          echo "=== Installation SUITE MEOW sur macOS (7 VST3 + 7 AU) ==="
+          for p in MeowEq MeowComp MeowSpectrum MeowLimiter MeowClipper MeowDeEsser MeowGate; do
+            rm -rf "$VST3_DST/${p}.vst3" "$AU_DST/${p}.component"
+            cp -R "./VST3/${p}.vst3" "$VST3_DST/${p}.vst3"
+            cp -R "./AU/${p}.component" "$AU_DST/${p}.component"
+            chmod +x "$VST3_DST/${p}.vst3/Contents/MacOS/"* "$AU_DST/${p}.component/Contents/MacOS/"* 2>/dev/null || true
+            xattr -cr "$VST3_DST/${p}.vst3" "$AU_DST/${p}.component" 2>/dev/null || true
+            codesign --force --deep --sign - "$VST3_DST/${p}.vst3" >/dev/null 2>&1 || true
+            codesign --force --deep --sign - "$AU_DST/${p}.component" >/dev/null 2>&1 || true
+            echo "  [OK] ${p} (VST3 + AU)"
+          done
+          killall -9 AudioComponentRegistrar 2>/dev/null || true
+          echo ""
+          echo "Termine ! Ouvre ton DAW (Logic, FL Studio, Ableton, Reaper...) et scanne tes plugins."
+          EOF
+          chmod +x dist_mac/INSTALLER_SUR_MAC.command
+
+          cat << 'EOF' > dist_mac/LISEZ-MOI.txt
+          SUITE MEOW macOS (Universal Apple Silicon M1-M4 + Intel)
+          ========================================================
+          Installation automatique (recommande - retire aussi la quarantaine macOS) :
+            Ouvre le Terminal dans ce dossier et lance :
+              bash INSTALLER_SUR_MAC.command
+
+          Installation manuelle :
+            - Copie les 7 dossiers de VST3/ dans ~/Library/Audio/Plug-Ins/VST3/
+            - Copie les 7 dossiers de AU/   dans ~/Library/Audio/Plug-Ins/Components/
+          EOF
+
+      - name: Upload macOS Plugins (VST3 + AU)
+        uses: actions/upload-artifact@v4
+        with:
+          name: SUITE_MEOW_MAC_VST3_AU
+          path: dist_mac/
+          retention-days: 30

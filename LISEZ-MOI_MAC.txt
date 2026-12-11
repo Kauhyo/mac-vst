@@ -1,0 +1,48 @@
+============================================================
+  SUITE MEOW - EXPORT POUR MAC (Apple Silicon M1-M4 & Intel)
+  Formats compiles : VST3 (.vst3) + Audio Unit (.component)
+============================================================
+
+POURQUOI DES SOURCES + SCRIPT ?
+  Windows ne peut pas compiler directement des plugins macOS (Apple impose
+  Xcode/macOS pour generer les binaires .vst3 et .component).
+  Ce dossier contient donc tout le code propre (100% compatible Mac) +
+  un script automatique qui compile et installe les 7 plugins sur ton Mac !
+
+------------------------------------------------------------
+METHODE 1 : COMPILER & INSTALLER DIRECTEMENT SUR LE MAC
+------------------------------------------------------------
+Prerequis gratuits sur le Mac (a faire une seule fois dans le Terminal Mac) :
+  1. Outils développeur Apple :
+       xcode-select --install
+  2. CMake (via Homebrew ou https://cmake.org/download/) :
+       brew install cmake
+
+Ensuite, copie ce dossier "SUITE_MEOW_MAC" sur le Mac, ouvre le Terminal
+dans ce dossier et lance simplement :
+  bash COMPILER_ET_INSTALLER_MAC.command
+
+(Ou bien pour pouvoir double-cliquer dessus dans le Finder :
+  chmod +x COMPILER_ET_INSTALLER_MAC.command
+  puis double-clique sur COMPILER_ET_INSTALLER_MAC.command)
+
+Ce que le script fait tout seul :
+  1. Telecharge JUCE 9.0.7 automatiquement (si absent).
+  2. Compile les 7 plugins en Universal Binary (Apple Silicon + Intel) :
+       - MEOW EQ, MEOW COMP, MEOW SPECTRUM, MEOW LIMITER,
+         MEOW CLIPPER, MEOW DE-ESSER, MEOW GATE
+  3. Signe chaque plugin en ad-hoc (obligatoire sur Mac M1/M2/M3/M4).
+  4. Les installe automatiquement dans :
+       - ~/Library/Audio/Plug-Ins/VST3/        (FL Studio, Ableton, Reaper, Cubase...)
+       - ~/Library/Audio/Plug-Ins/Components/  (Logic Pro, GarageBand, Ableton...)
+  5. Copie aussi une sauvegarde dans ./PLUGINS_COMPILES_MAC/ si tu veux
+     les transferer ensuite sur un autre Mac sans recompiler !
+
+------------------------------------------------------------
+METHODE 2 (BONUS SANS XCODE) : GITHUB ACTIONS DANS LE CLOUD
+------------------------------------------------------------
+Le fichier ".github/workflows/build-macos.yml" est deja inclus dans ce dossier.
+Si tu pousses le contenu de SUITE_MEOW_MAC dans un depot GitHub et lances
+l'onglet "Actions" -> "Build SUITE MEOW macOS" -> "Run workflow", GitHub
+compile les 7 VST3 + 7 AU sur un vrai Mac Apple Silicon dans le cloud et te
+donne un .zip pret a dezipper sur le Mac (sans rien installer dessus) !

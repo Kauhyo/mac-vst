@@ -1,0 +1,5 @@
+build_mac/
+JUCE/
+PLUGINS_COMPILES_MAC/
+dist_mac/
+.DS_Store
